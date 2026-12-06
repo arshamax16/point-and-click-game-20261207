@@ -30,7 +30,7 @@ export const SHOTS = {
   },
   ending: {
     scene: 'balcony',
-    state: { metGulliver: true, hasOilCan: true, oilFull: true, hasFlint: true, clockWound: true, drawerOpen: true, hasKey: true, cabinetOpen: true, hasLens: true, lensFitted: true, lampOiled: true, lampLit: true, leverPulled: true, shipSafe: true, won: true, clicks: 14 },
+    state: { metGulliver: true, hasOilCan: true, oilFull: true, hasFlint: true, clockWound: true, drawerOpen: true, hasKey: true, cabinetOpen: true, hasLens: true, lensFitted: true, lampOiled: true, lampLit: true, leverPulled: true, shipSafe: true, won: true, clicks: 47 },
     items: ['oilcan', 'flint'],
     dialogue: null,
     ending: true,

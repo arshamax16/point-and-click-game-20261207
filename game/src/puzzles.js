@@ -73,14 +73,13 @@ export function resolveHotspot(game, hotspotId, usedItem) {
     case 'drawer':
       if (!s.drawerOpen) return say('benchLook');
       if (s.hasKey && s.hasFlint) return say('benchLook');
-      if (!s.hasKey) {
-        s.hasKey = true;
-        game.inventory.add('key');
-        return say('keyTaken');
-      }
+      // The clock promised both, so the drawer gives both at once: the key
+      // and the flint together, never one vanishing on dialogue close.
+      s.hasKey = true;
       s.hasFlint = true;
+      game.inventory.add('key');
       game.inventory.add('flint');
-      return say('flintTaken');
+      return say('drawerBoth');
     case 'cabinet':
       if (s.cabinetOpen) {
         if (!s.hasLens) {
@@ -112,7 +111,8 @@ export function resolveHotspot(game, hotspotId, usedItem) {
         s.lampOiled = true;
         game.inventory.remove('oilcanFull');
         game.inventory.add('oilcan');
-        return say('lampLit');
+        // Oiling is not lighting: the lamp stays dark until struck with flint.
+        return say('lampOiled');
       }
       if (!s.lensFitted) return say('lampNoLens');
       if (!s.lampOiled) return say('lampDry');
@@ -121,7 +121,8 @@ export function resolveHotspot(game, hotspotId, usedItem) {
         game.inventory.remove('flint');
         return say('lampLit');
       }
-      return say('lampDry');
+      // Oiled and lensed but no spark: say so plainly, never "bone dry".
+      return say('lampNoFlint');
     case 'lever':
       if (!s.lampLit) return say('leverDark');
       if (s.leverPulled) return say('leverPulled');

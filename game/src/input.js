@@ -36,8 +36,7 @@ export class Input {
     } else if (e.key >= '1' && e.key <= '4') {
       game.inventory.selectByIndex(Number(e.key) - 1);
     } else if (e.key === 'm' || e.key === 'M') {
-      const muted = game.sounds.toggleMute();
-      game.toast(muted ? 'Sound off' : 'Sound on');
+      game.toggleSound();
     }
   }
 }

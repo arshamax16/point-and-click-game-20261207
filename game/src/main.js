@@ -114,6 +114,25 @@ class Game {
       this.dialogue.show(DIALOGUE.intro);
     });
     document.getElementById('againButton').addEventListener('click', () => this.reset());
+    document.getElementById('soundButton').addEventListener('click', () => this.toggleSound());
+    // Count EVERY click the player makes inside the stage — hotspot, floor,
+    // dialogue, room button, satchel slot — so the win screen's tally is the
+    // real number of clicks, not just the hotspot uses. Capture phase, so
+    // the click is counted BEFORE the handler that closes a dialogue and
+    // writes the win screen's stats runs. The Begin / Play again buttons
+    // are not game clicks, so they are excluded.
+    root.addEventListener('click', (e) => {
+      if (!this.started) return;
+      if (e.target.id === 'beginButton' || e.target.id === 'againButton') return;
+      this.state.clicks++;
+    }, true);
+  }
+
+  toggleSound() {
+    this.sounds.ensure();
+    const muted = this.sounds.toggleMute();
+    document.getElementById('soundButton').textContent = muted ? 'Sound off' : 'Sound on';
+    this.toast(muted ? 'Sound off' : 'Sound on');
   }
 
   reset() {
@@ -157,21 +176,27 @@ class Game {
   }
 
   // ---- hotspot picking -------------------------------------------------
-  cameraMatrices() {
+  // The camera leans a little toward the mouse (parallax). Hit-testing must
+  // use the camera for the CLICK point, not the last mousemove: the lever's
+  // ring visibly slides as the mouse approaches it, so a projection built
+  // from a stale mouse position can put the anchor up to ~50px away from
+  // where the ring was seen — outside the old 60px radius, and the click
+  // fell through to the floor. Passing the click point here makes the pick
+  // agree with the ring under the cursor.
+  cameraMatrices(mx, my) {
     const scene = this.scene;
-    const mx = (this.input.mouse.x / canvas.clientWidth - 0.5) * 0.5;
-    const my = (this.input.mouse.y / canvas.clientHeight - 0.5) * 0.3;
-    const px = this.shotMode ? 0 : mx, py = this.shotMode ? 0 : my;
+    const px = this.shotMode ? 0 : (mx / canvas.clientWidth - 0.5) * 0.5;
+    const py = this.shotMode ? 0 : (my / canvas.clientHeight - 0.5) * 0.3;
     const eye = [scene.camera.eye[0] + px, scene.camera.eye[1] - py, scene.camera.eye[2]];
     const view = mat4LookAt(eye, scene.camera.target, scene.camera.up);
     const proj = mat4Perspective((50 * Math.PI) / 180, canvas.width / canvas.height, 0.1, 80);
     return { view, proj, eye };
   }
 
-  hotspotScreen(hotspot) {
+  hotspotScreen(hotspot, mx, my) {
     const anchor = this.scene.anchors[hotspot.anchor];
     if (!anchor) return null;
-    const cam = this.cameraMatrices();
+    const cam = this.cameraMatrices(mx === undefined ? this.input.mouse.x : mx, my === undefined ? this.input.mouse.y : my);
     return this.renderer.project(anchor, cam);
   }
 
@@ -182,7 +207,7 @@ class Game {
   pickHotspot(x, y) {
     let best = null, bestD = Infinity;
     for (const h of this.visibleHotspots()) {
-      const p = this.hotspotScreen(h);
+      const p = this.hotspotScreen(h, x, y);
       if (!p) continue;
       const d = Math.hypot(p.x - x, p.y - y);
       if (d < h.radius && d < bestD) { best = h; bestD = d; }
@@ -232,7 +257,7 @@ class Game {
 
   // Rough floor pick: unproject the click ray onto the y=0 plane.
   floorPoint(x, y) {
-    const cam = this.cameraMatrices();
+    const cam = this.cameraMatrices(x, y);
     const rect = canvas.getBoundingClientRect();
     const nx = (x / rect.width) * 2 - 1;
     const ny = 1 - (y / rect.height) * 2;
@@ -262,7 +287,6 @@ class Game {
   activateHotspot(hotspot) {
     if (!this.started) return;
     if (this.dialogue.active) return;
-    this.state.clicks++;
     this.sounds.ensure();
     // Wren walks to the hotspot's floor spot while the answer comes at once.
     const anchor = this.scene.anchors[hotspot.anchor];
@@ -341,7 +365,7 @@ class Game {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.time += dt;
-    const cam = this.cameraMatrices();
+    const cam = this.cameraMatrices(this.input.mouse.x, this.input.mouse.y);
     this.walker.update(dt);
     // Wren.
     this.wren.model = this.walker.model();

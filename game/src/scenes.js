@@ -176,7 +176,7 @@ export function buildWorkshop(renderer) {
     fog: { colour: [0.08, 0.07, 0.10], range: [9, 24] },
     anchors: {
       oilcan: [-3.2, 1.5, -4.4], barrel: [4.8, 1.6, -3.2], clock: [2.8, 3.7, -4.9],
-      drawer: [-1.5, 0.5, -3.6], bench: [0.2, 1.3, -4.4], chart: [-4.6, 3.6, -4.9],
+      drawer: [-1.5, 0.5, -3.6], bench: [1.8, 1.3, -4.4], chart: [-4.6, 3.6, -4.9],
       door: [-5.8, 1.9, -3.5], lantern: [0, 4.1, -1.5],
     },
     walk: { x0: -4.8, x1: 4.8, z0: -3.8, z1: 4.4 },

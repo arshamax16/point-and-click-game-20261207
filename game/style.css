@@ -74,5 +74,11 @@ body { font-family: Georgia, 'Times New Roman', serif; color: #f3e9d2; }
   #titleScreen h1, #endingScreen h1 { font-size: 34px; }
   #dialogueText { font-size: 16px; }
   #inventoryHint { display: none; }
-  #objective { font-size: 12px; }
+  #objective { font-size: 12px; max-width: 94vw; }
+  /* At phone widths the room buttons + sound button cannot share the top
+     line with the objective pill — they used to overlap it. Drop the whole
+     top bar to a centred second row under the objective. */
+  #sceneNav { top: 56px; left: 50%; right: auto; transform: translateX(-50%); }
+  #sceneNav button { font-size: 12px; padding: 6px 8px; }
+  #toast { top: 104px; }
 }

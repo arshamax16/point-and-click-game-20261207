@@ -51,6 +51,12 @@ export const DIALOGUE = {
     ['Wren', 'Flint… spark… oh! The wick catches! Warm gold light floods the room.'],
     ['Wren', 'Now the lever — turn the beam out to sea, and bring that ship home.'],
   ],
+  lampOiled: [
+    ['Wren', 'Oil glugs into the lamp — full at last. But a wick without a spark is just a wet string. I need the flint.'],
+  ],
+  lampNoFlint: [
+    ['Wren', 'The lamp is oiled and the lens is in. All it needs now is a spark — the flint from the workshop drawer.'],
+  ],
   leverDark: [
     ['Wren', 'The lever is stiff. Nothing to turn yet — the lamp is not lit.'],
   ],
@@ -58,7 +64,7 @@ export const DIALOGUE = {
     ['Wren', 'The whole lens turns — slow, heavy, beautiful. A beam of gold sweeps out across the black water…'],
   ],
   oilTaken: [
-    ['Wren', 'The oil can. Grandmother&rsquo;s, dented and faithful.'],
+    ['Wren', 'The oil can. Grandmother’s, dented and faithful.'],
   ],
   oilFilled: [
     ['Wren', 'Full to the brim. It sloshes like a little sea of its own.'],
@@ -77,7 +83,7 @@ export const DIALOGUE = {
     ['Wren', 'Black water, black sky, and somewhere out there a ship that needs us.'],
   ],
   chartLook: [
-    ['Wren', 'Grandmother&rsquo;s chart: every rock, every current, every wreck she ever saved a ship from.'],
+    ['Wren', 'Grandmother’s chart: every rock, every current, every wreck she ever saved a ship from.'],
   ],
   benchLook: [
     ['Wren', 'Wrenches, rags, a spare wick, and three generations of "I will fix it tomorrow".'],
@@ -87,6 +93,9 @@ export const DIALOGUE = {
   ],
   flintTaken: [
     ['Wren', 'A flint, still sharp. One good strike and we have fire.'],
+  ],
+  drawerBoth: [
+    ['Wren', 'Inside, nestled in the sawdust: the brass key — and a flint striker, still sharp. Both mine now.'],
   ],
   keyTaken: [
     ['Wren', 'The brass cabinet key. Heavy for its size — like it knows its job.'],
