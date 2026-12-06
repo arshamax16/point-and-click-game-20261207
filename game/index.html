@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Wren &amp; the Lantern of Tides — a point-and-click adventure</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="1280" height="800"></canvas>
+  <div id="vignette"></div>
+  <div id="objective"><span id="objectiveText">Light the lamp before the ship reaches the rocks.</span></div>
+  <div id="sceneNav"></div>
+  <div id="tooltip" class="hidden"></div>
+  <div id="dialogue" class="hidden">
+    <div id="speaker">Wren</div>
+    <div id="dialogueText"></div>
+    <div id="dialogueHint">click / Enter to continue</div>
+  </div>
+  <div id="inventory">
+    <div id="inventoryLabel">Satchel</div>
+    <div id="slots"></div>
+    <div id="inventoryHint">Tab: next hotspot &middot; Enter: use &middot; 1&ndash;4: pick item &middot; Esc: close</div>
+  </div>
+  <div id="titleScreen">
+    <h1>Wren &amp; the Lantern<br>of Tides</h1>
+    <p class="tagline">A point-and-click adventure in three rooms and one storm.</p>
+    <p class="story">Night is falling on Gullrock Light. The lamp is dry, the lens is cracked,
+      and a ship is beating toward the rocks in the dark. Wren, the keeper&rsquo;s
+      apprentice, has one night to bring the light back.</p>
+    <button id="beginButton" type="button">Begin the night</button>
+    <p class="controls">Mouse to look and click &middot; Tab cycles hotspots &middot; Enter uses &middot; Esc closes</p>
+  </div>
+  <div id="endingScreen" class="hidden">
+    <h1>The light is back.</h1>
+    <p id="endingText"></p>
+    <p id="endingStats"></p>
+    <button id="againButton" type="button">Play again</button>
+  </div>
+  <div id="toast" class="hidden"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

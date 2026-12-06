@@ -1,0 +1,78 @@
+/* Wren & the Lantern of Tides — painted UI over a 3D scene. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #0b1020; overflow: hidden; }
+body { font-family: Georgia, 'Times New Roman', serif; color: #f3e9d2; }
+#stage { position: relative; width: 100vw; height: 100vh; max-width: 1600px; margin: 0 auto; overflow: hidden; }
+#gl { display: block; width: 100%; height: 100%; cursor: default; }
+#vignette { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, transparent 55%, rgba(4, 6, 18, 0.55) 100%); }
+
+#objective { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  background: rgba(10, 14, 32, 0.72); border: 1px solid #c9a35c; border-radius: 20px;
+  padding: 8px 18px; font-size: 15px; letter-spacing: 0.4px; color: #ffe9b0;
+  text-shadow: 0 1px 2px #000; white-space: nowrap; max-width: 92vw; overflow: hidden;
+  text-overflow: ellipsis; pointer-events: none; }
+
+#sceneNav { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; }
+#sceneNav button { font-family: inherit; font-size: 14px; color: #ffe9b0;
+  background: rgba(10, 14, 32, 0.78); border: 1px solid #c9a35c; border-radius: 8px;
+  padding: 8px 12px; cursor: pointer; }
+#sceneNav button:hover { background: rgba(60, 48, 20, 0.9); }
+#sceneNav button:disabled { opacity: 0.35; cursor: default; }
+
+#tooltip { position: absolute; pointer-events: none; z-index: 6;
+  background: rgba(10, 14, 32, 0.9); border: 1px solid #e8c979; border-radius: 6px;
+  padding: 5px 10px; font-size: 14px; color: #ffe9b0; white-space: nowrap;
+  transform: translate(-50%, -130%); text-shadow: 0 1px 2px #000; }
+#tooltip .verb { color: #9fd8ff; font-style: italic; margin-right: 6px; }
+
+#dialogue { position: absolute; left: 50%; bottom: 118px; transform: translateX(-50%);
+  width: min(760px, 92vw); background: linear-gradient(180deg, rgba(16, 20, 44, 0.94), rgba(8, 10, 26, 0.94));
+  border: 2px solid #c9a35c; border-radius: 12px; padding: 14px 20px 12px; z-index: 7;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); cursor: pointer; }
+#speaker { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #9fd8ff; margin-bottom: 5px; }
+#dialogueText { font-size: 19px; line-height: 1.45; min-height: 52px; color: #fdf6e0; }
+#dialogueHint { text-align: right; font-size: 11px; color: #b9a06a; margin-top: 4px; }
+
+#inventory { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; z-index: 7;
+  background: rgba(10, 14, 32, 0.78); border: 1px solid #c9a35c; border-radius: 12px; padding: 8px 14px; }
+#inventoryLabel { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #c9a35c; }
+#slots { display: flex; gap: 8px; }
+.slot { width: 58px; height: 58px; border: 2px solid #5c4a26; border-radius: 9px;
+  background: rgba(255, 240, 200, 0.07); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; cursor: pointer; position: relative; }
+.slot.empty { border-style: dashed; opacity: 0.55; cursor: default; }
+.slot.selected { border-color: #ffe9b0; box-shadow: 0 0 0 2px #c9a35c, 0 0 14px rgba(255, 220, 130, 0.55); }
+.slot svg { width: 30px; height: 30px; }
+.slot .itemName { font-size: 10px; color: #ffe9b0; margin-top: 2px; line-height: 1; text-align: center; }
+.slot .key { position: absolute; top: 2px; left: 5px; font-size: 10px; color: #b9a06a; }
+#inventoryHint { font-size: 11px; color: #b9a06a; max-width: 170px; line-height: 1.35; }
+
+#titleScreen, #endingScreen { position: absolute; inset: 0; z-index: 10; display: flex;
+  flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  background: radial-gradient(ellipse at 50% 38%, rgba(8, 12, 30, 0.30) 0%, rgba(4, 6, 18, 0.82) 78%);
+  padding: 24px; }
+#titleScreen h1, #endingScreen h1 { font-size: 56px; line-height: 1.05; color: #ffe9b0;
+  text-shadow: 0 3px 0 #7a5a1d, 0 8px 28px rgba(0, 0, 0, 0.8); letter-spacing: 1px; }
+#titleScreen .tagline { font-style: italic; color: #9fd8ff; font-size: 19px; margin: 14px 0 18px; }
+#titleScreen .story { max-width: 620px; font-size: 18px; line-height: 1.55; color: #f3e9d2; }
+#titleScreen button, #endingScreen button { font-family: inherit; font-size: 20px; margin-top: 26px;
+  color: #1a1206; background: linear-gradient(180deg, #ffe9b0, #d9a441); border: none;
+  border-radius: 10px; padding: 13px 34px; cursor: pointer; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); }
+#titleScreen button:hover, #endingScreen button:hover { filter: brightness(1.08); }
+#titleScreen .controls { margin-top: 20px; font-size: 13px; color: #b9a06a; }
+#endingScreen p { max-width: 640px; font-size: 19px; line-height: 1.55; margin-top: 16px; }
+#endingStats { color: #9fd8ff; font-size: 15px !important; }
+
+#toast { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 8;
+  background: rgba(10, 14, 32, 0.88); border: 1px solid #e8c979; border-radius: 8px;
+  padding: 8px 16px; font-size: 15px; color: #ffe9b0; pointer-events: none; }
+.hidden { display: none !important; }
+
+@media (max-width: 700px) {
+  #titleScreen h1, #endingScreen h1 { font-size: 34px; }
+  #dialogueText { font-size: 16px; }
+  #inventoryHint { display: none; }
+  #objective { font-size: 12px; }
+}
