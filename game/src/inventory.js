@@ -2,6 +2,7 @@
 // inline SVG so it stays crisp at thumbnail size. Click a slot (or press 1-4)
 // to select an item, then click a hotspot to use it there. Used-up items leave
 // the satchel; the strip always shows two objects once the night is underway.
+// A slot pops when an item lands in it, so the pickup is visible at a glance.
 
 export const ITEMS = {
   oilcan: {
@@ -38,7 +39,11 @@ export class Inventory {
   add(id) {
     if (this.has(id)) return;
     this.items.push(id);
-    this.render();
+    this.render(true);
+    // The pop is a one-shot: clear it shortly after, so a later re-render
+    // (selecting the slot, for instance) does not replay the animation.
+    clearTimeout(this._popTimer);
+    this._popTimer = setTimeout(() => this.render(), 600);
   }
   remove(id) {
     this.items = this.items.filter((x) => x !== id);
@@ -59,14 +64,15 @@ export class Inventory {
   selectByIndex(n) {
     if (n >= 0 && n < this.items.length) this.select(this.items[n]);
   }
-  render() {
+  render(popLast) {
     const shown = [...this.items];
     while (shown.length < 4) shown.push(null);
     this.slotsEl.innerHTML = shown.map((id, i) => {
       if (!id) return '<div class="slot empty"></div>';
       const item = ITEMS[id];
       const sel = this.selected === id ? ' selected' : '';
-      return `<div class="slot${sel}" data-item="${id}" title="${item.name}"><span class="key">${i + 1}</span>${item.svg}<span class="itemName">${item.name}</span></div>`;
+      const pop = popLast && id === this.items[this.items.length - 1] ? ' pop' : '';
+      return `<div class="slot${sel}${pop}" data-item="${id}" title="${item.name}"><span class="key">${i + 1}</span>${item.svg}<span class="itemName">${item.name}</span></div>`;
     }).join('');
     this.slotsEl.querySelectorAll('.slot[data-item]').forEach((el) => {
       el.addEventListener('click', () => this.select(el.dataset.item));

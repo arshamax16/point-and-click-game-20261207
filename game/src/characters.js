@@ -20,6 +20,8 @@ export function buildWren(renderer) {
   b.cylinder(0, 0.55, 1.05, 0, 0.24, 0.28, 10, COAT); // torso
   b.box(0, 0.78, 0.26, 0.5, 0.1, 0.08, COAT_DARK); // belt
   b.sphere([0, 1.28, 0], 0.26, 8, 10, SKIN); // head
+  b.sphere([0.10, 1.33, 0.24], 0.045, 4, 5, [0.08, 0.08, 0.10]); // eyes
+  b.sphere([-0.10, 1.33, 0.24], 0.045, 4, 5, [0.08, 0.08, 0.10]);
   b.sphere([0, 1.42, -0.08], 0.26, 8, 10, HAIR); // hair cap
   b.cylinder(0, 1.5, 1.62, 0, 0.30, 0.22, 10, HAIR); // hair bun / hood
   b.box(-0.34, 0.85, 0, 0.12, 0.5, 0.12, COAT); // arms

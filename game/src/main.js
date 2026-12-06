@@ -2,7 +2,7 @@
 // hotspot picking with pulsing rings, Wren walking to the clicked spot, the lamp
 // and beam lighting up, and the win sequence that ends the night at dawn.
 
-import { Renderer, mat4Perspective, mat4LookAt, mat4Translate, mat4Multiply, mat4RotateY } from './render3d.js';
+import { Renderer, MeshBuilder, mat4Identity, mat4Perspective, mat4LookAt, mat4Translate, mat4Multiply, mat4RotateY } from './render3d.js';
 import { buildLampRoom, buildWorkshop, buildBalcony, dawnSky } from './scenes.js';
 import { buildWren, buildGulliver, makeWalker, gulliverModels } from './characters.js';
 import { HOTSPOTS, hotspotVisible, hotspotVerb } from './hotspots.js';
@@ -39,6 +39,7 @@ class Game {
     this.sceneName = 'lamp';
     this.scene = this.scenes.lamp;
     this.wren = buildWren(this.renderer);
+    this.wrenShadow = this.buildBlobShadow(0.55, 0.38);
     this.walker = makeWalker(this.scene.spawn);
     this.gulliver = buildGulliver(this.renderer);
     this.gulliverTalking = false;
@@ -52,6 +53,8 @@ class Game {
     this.buildNav();
     this.buildRings();
     this.bindButtons();
+    this.fitCanvas();
+    window.addEventListener('resize', () => this.fitCanvas());
     const shot = shotFromUrl();
     this.shotMode = !!shot;
     if (shot) {
@@ -63,6 +66,31 @@ class Game {
     const loop = (now) => { this.frame(now); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
     window.__game = this;
+  }
+
+  // Keep the canvas backing store matched to the stage at up to 1.5x DPR,
+  // so the picture never stretches on tall/narrow screens or goes soft on
+  // HiDPI. The projection already derives from canvas.width/height, so
+  // the new size flows through on the next frame.
+  fitCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = Math.max(1, Math.round(root.clientWidth * dpr));
+    const h = Math.max(1, Math.round(root.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+
+  // A flat dark ellipse that follows Wren on the floor, so she stops floating.
+  buildBlobShadow(rx, rz) {
+    const b = new MeshBuilder();
+    b.flatDisc(0, 0, 0, rx, rz, [0.05, 0.05, 0.08]);
+    return {
+      handle: this.renderer.upload(b),
+      model: mat4Identity(),
+      visible: true,
+      glow: 0,
+      glowColour: [0, 0, 0],
+      id: 'wren-shadow',
+    };
   }
 
   buildNav() {
@@ -152,6 +180,8 @@ class Game {
   switchScene(name, instant) {
     this.sceneName = name;
     this.scene = this.scenes[name];
+    // Rain only on the storm balcony; it clears once the ship is safe.
+    if (this.sounds) this.sounds.setScene(name, this.state.won);
     const spawn = this.scene.spawn;
     this.walker.pos = [spawn[0], spawn[1], spawn[2]];
     this.walker.target = [spawn[0], spawn[1], spawn[2]];
@@ -165,6 +195,18 @@ class Game {
 
   updateObjective() {
     document.getElementById('objectiveText').textContent = objectiveFor(this.state);
+  }
+
+  // A brief gold flash over the whole stage when the lamp lights.
+  flashLamp() {
+    const el = document.getElementById('lampFlash');
+    if (!el) return;
+    el.style.transition = 'none';
+    el.style.opacity = '1';
+    requestAnimationFrame(() => {
+      el.style.transition = '';
+      el.style.opacity = '0';
+    });
   }
 
   toast(text) {
@@ -319,7 +361,7 @@ class Game {
       if (hotspot.id === 'clock') this.sounds.tick();
       if (['oilcan', 'key', 'flint', 'lens'].includes(hotspot.id) && this.state[hotspot.id === 'oilcan' ? 'hasOilCan' : hotspot.id === 'key' ? 'hasKey' : hotspot.id === 'flint' ? 'hasFlint' : 'hasLens']) this.sounds.pickup();
       if (hotspot.id === 'lever' && this.state.leverPulled) this.sounds.chime();
-      if (hotspot.id === 'lamp' && this.state.lampLit) this.sounds.chime();
+      if (hotspot.id === 'lamp' && this.state.lampLit) { this.sounds.chime(); this.flashLamp(); }
       this.dialogue.show(lines, () => {
         this.gulliverTalking = false;
         this.afterDialogue(hotspot.id);
@@ -351,11 +393,15 @@ class Game {
       `The night took ${mins > 0 ? `${mins}m ` : ''}${secs % 60}s and ${this.state.clicks} clicks.`;
     document.getElementById('endingScreen').classList.remove('hidden');
     if (!fromShot) this.sounds.win();
+    // The storm clears with the win — rain audio fades out too.
+    if (this.sounds) this.sounds.setScene(this.sceneName, true);
     // Dawn breaks over the balcony behind the ending, shot or played alike.
+    // The dawn plane sits far behind the fog, so it is marked fog-exempt —
+    // otherwise the fog would wash its gold back to navy.
     if (!this.dawnHandle) {
       this.dawnHandle = dawnSky(this.renderer);
       const skyMesh = this.scenes.balcony.meshes.find((m) => m.id === 'sky');
-      if (skyMesh) skyMesh.handle = this.dawnHandle;
+      if (skyMesh) { skyMesh.handle = this.dawnHandle; skyMesh.noFog = true; }
     }
     this.updateObjective();
   }
@@ -367,8 +413,9 @@ class Game {
     this.time += dt;
     const cam = this.cameraMatrices(this.input.mouse.x, this.input.mouse.y);
     this.walker.update(dt);
-    // Wren.
+    // Wren, and the blob shadow that follows her across the floor.
     this.wren.model = this.walker.model();
+    this.wrenShadow.model = mat4Translate(this.walker.pos[0], 0.02, this.walker.pos[2]);
     // Gulliver, perched on the lamp-room sill (visible only there).
     const gullAnchor = this.scenes.lamp.anchors.gulliver;
     gulliverModels(this.gulliver, gullAnchor, this.time, this.gulliverTalking);
@@ -391,11 +438,18 @@ class Game {
       const base = mat4Translate(6.5, 0.4 + bob, -20);
       shipMesh.model = mat4Multiply(base, mat4RotateY(0.5));
     }
+    // When the lamp burns, it warms the whole lamp room: the shader's
+    // ambient floor rises and the fog tints toward gold, so lighting the
+    // lamp is visible in the room — not just on the lens. The balcony gets
+    // a slightly brighter floor so the storm reads at all.
+    const lampWarm = this.sceneName === 'lamp' && this.state.lampLit;
+    const ambient = this.sceneName === 'balcony' ? 0.58 : 0.52 + (lampWarm ? 0.20 : 0);
+    const fogCol = lampWarm ? [0.21, 0.17, 0.14] : this.scene.fog.colour;
     // Draw the current scene + its characters.
     const meshes = [...this.scene.meshes];
-    if (this.sceneName === 'lamp') meshes.push(this.wren, this.gulliver.body, this.gulliver.wingL, this.gulliver.wingR);
-    else meshes.push(this.wren);
-    this.renderer.drawScene(meshes, cam, this.scene.light, this.scene.fog);
+    if (this.sceneName === 'lamp') meshes.push(this.wren, this.wrenShadow, this.gulliver.body, this.gulliver.wingL, this.gulliver.wingR);
+    else meshes.push(this.wren, this.wrenShadow);
+    this.renderer.drawScene(meshes, cam, this.scene.light, { colour: fogCol, range: this.scene.fog.range }, { ambient });
     this.updateHoverAndRings();
   }
 

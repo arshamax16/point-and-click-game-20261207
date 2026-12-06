@@ -20,6 +20,7 @@ const CREAM = [0.92, 0.86, 0.70];
 const RED = [0.62, 0.20, 0.16];
 const GREEN = [0.20, 0.42, 0.26];
 const WHITE = [0.93, 0.92, 0.86];
+const SHADOW = [0.05, 0.05, 0.08]; // blob-shadow decal colour, flat on the floor
 
 function finish(renderer, parts) {
   return parts.map((p) => ({
@@ -28,6 +29,7 @@ function finish(renderer, parts) {
     visible: p.visible !== false,
     glow: p.glow || 0,
     glowColour: p.glowColour || [0, 0, 0],
+    noFog: p.noFog || false,
     id: p.id || '',
   }));
 }
@@ -72,6 +74,8 @@ export function buildLampRoom(renderer) {
   for (let i = 0; i < 4; i++) stone.box(3.9, 0.25 + i * 0.5, -2.2 + i * 0.7, 2.2, 0.5, 0.75, STONE_DARK);
   // A perch for Gulliver on the wall left of the window, clear of the lens.
   stone.box(-3.0, 1.55, -5.2, 0.9, 0.15, 0.5, WOOD_DARK);
+  // Blob shadow grounding the lens pedestal on the floor.
+  stone.flatDisc(0, 0.02, -2.2, 1.7, 1.7, SHADOW);
   parts.push({ id: 'stone', builder: stone });
 
   const sky = new MeshBuilder();
@@ -159,6 +163,9 @@ export function buildWorkshop(renderer) {
   // Door up to the lamp room, on the left wall toward the back.
   room.box(-5.9, 1.9, -3.5, 0.35, 3.8, 2.0, WOOD_DARK);
   room.sphere([-5.65, 1.8, -3.5], 0.1, 5, 6, BRASS);
+  // Blob shadows grounding the barrel and the workbench.
+  room.flatDisc(4.8, 0.02, -3.2, 1.15, 1.15, SHADOW);
+  room.flatDisc(-1.5, 0.02, -4.4, 3.4, 1.1, SHADOW);
   parts.push({ id: 'room', builder: room });
 
   const tools = new MeshBuilder();
@@ -201,27 +208,32 @@ export function buildBalcony(renderer) {
   stone.box(-5.0, 1.9, 3.4, 0.5, 3.8, 3.0, STONE_DARK);
   stone.box(-4.7, 1.9, 3.4, 0.3, 3.4, 2.0, WOOD_DARK);
   stone.sphere([-4.5, 1.8, 3.4], 0.1, 5, 6, BRASS);
+  // Blob shadow under the flag pole.
+  stone.flatDisc(-4.6, 0.02, -3.6, 0.6, 0.6, SHADOW);
   parts.push({ id: 'stone', builder: stone });
 
   const sky = new MeshBuilder();
   skyBackdrop(sky, -26, 70, [[4, [0.05, 0.07, 0.20]], [4, SKY_NIGHT], [4, [0.16, 0.20, 0.38]], [3, [0.34, 0.30, 0.42]]], [14, 8, 1.4, [0.95, 0.90, 0.75]]);
   band(sky, -1.2, 0.6, -26, -35, 35, SEA);
   band(sky, -0.2, 0.6, -25.9, -8, 8, [0.35, 0.42, 0.50]); // moon-path
-  // Storm clouds: dark flattened spheres drifting high.
-  sky.sphere([-12, 9, -24], 3.2, 5, 7, [0.12, 0.12, 0.18]);
-  sky.sphere([2, 10.5, -24], 3.8, 5, 7, [0.10, 0.10, 0.16]);
-  sky.sphere([13, 8.5, -24], 3.0, 5, 7, [0.12, 0.12, 0.18]);
+  // Storm clouds: dark flattened spheres drifting high — lightened from
+  // near-black so the storm reads as weather, not black blobs.
+  sky.sphere([-12, 9, -24], 3.2, 5, 7, [0.24, 0.24, 0.32]);
+  sky.sphere([2, 10.5, -24], 3.8, 5, 7, [0.20, 0.20, 0.29]);
+  sky.sphere([13, 8.5, -24], 3.0, 5, 7, [0.24, 0.24, 0.32]);
   parts.push({ id: 'sky', builder: sky });
 
   const ship = new MeshBuilder();
-  ship.box(0, 0.6, 0, 3.4, 0.9, 0.9, [0.16, 0.12, 0.10]); // hull
-  ship.prism(0, 1.05, 1.9, 0, 3.4, 0.8, [0.16, 0.12, 0.10]); // bow/stern rise
-  ship.cylinder(0, 1.0, 4.4, 0, 0.09, 0.09, 6, WOOD_DARK); // mast
-  ship.box(0, 3.2, 0, 2.2, 1.8, 0.06, [0.88, 0.82, 0.68]); // sail
-  ship.box(0, 1.6, 0, 1.6, 1.0, 0.06, [0.80, 0.74, 0.60]); // lower sail
-  ship.sphere([0, 4.6, 0], 0.22, 6, 8, [1.0, 0.85, 0.4]); // masthead lantern
+  // A bigger, brighter ship: wider hull, taller sails, a larger masthead
+  // lantern that actually glows, so she reads at 30 units in the storm.
+  ship.box(0, 0.6, 0, 4.2, 0.9, 0.9, [0.16, 0.12, 0.10]); // hull
+  ship.prism(0, 1.05, 1.9, 0, 4.2, 0.8, [0.16, 0.12, 0.10]); // bow/stern rise
+  ship.cylinder(0, 1.0, 4.6, 0, 0.09, 0.09, 6, WOOD_DARK); // mast
+  ship.box(0, 3.4, 0, 3.0, 2.4, 0.06, [0.88, 0.82, 0.68]); // sail
+  ship.box(0, 1.7, 0, 2.2, 1.3, 0.06, [0.80, 0.74, 0.60]); // lower sail
+  ship.sphere([0, 4.8, 0], 0.30, 6, 8, [1.0, 0.85, 0.4]); // masthead lantern
   const shipModel = mat4Multiply(mat4Translate(6.5, 0.4, -20), mat4RotateY(0.5));
-  parts.push({ id: 'ship', builder: ship, model: shipModel, glow: 0.25, glowColour: [1.0, 0.85, 0.4] });
+  parts.push({ id: 'ship', builder: ship, model: shipModel, glow: 0.7, glowColour: [1.0, 0.85, 0.4] });
 
   const rain = new MeshBuilder();
   for (let i = 0; i < 40; i++) {
@@ -235,7 +247,7 @@ export function buildBalcony(renderer) {
     meshes: finish(renderer, parts),
     camera: { eye: [0, 3.4, 10.5], target: [0, 1.6, -4], up: [0, 1, 0] },
     light: { dir: [0.2, 0.7, 0.5] },
-    fog: { colour: [0.07, 0.09, 0.18], range: [10, 45] },
+    fog: { colour: [0.09, 0.11, 0.20], range: [10, 45] },
     anchors: {
       ship: [6.5, 2.6, -20], flags: [-3.9, 4.2, -3.6], sea: [-3.0, 0.6, -4.2],
       door: [-4.0, 1.9, 3.4], clouds: [2, 9.5, -24], railing: [5.2, 1.2, 0],

@@ -122,6 +122,18 @@ export class MeshBuilder {
         [cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, z], colour);
     }
   }
+  // Flat ellipse lying on the floor (normal +y): a blob shadow under a
+  // character or a prop. Wound the fan so the normal points up.
+  flatDisc(cx, y, cz, rx, rz, colour) {
+    const centre = [cx, y, cz];
+    const seg = 10;
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
+      this.tri(centre,
+        [cx + Math.cos(a1) * rx, y, cz + Math.sin(a1) * rz],
+        [cx + Math.cos(a0) * rx, y, cz + Math.sin(a0) * rz], colour);
+    }
+  }
   prism(cx, y0, yTop, cz, w, depth, colour) {
     const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - depth / 2, z1 = cz + depth / 2;
     this.quad([x0, y0, z1], [x1, y0, z1], [cx, yTop, z1], [cx, yTop, z1], colour);
@@ -148,11 +160,11 @@ const FRAG = `
 precision mediump float;
 varying vec3 vCol; varying vec3 vNor; varying float vDepth;
 uniform vec3 uLightDir; uniform vec3 uFogCol; uniform vec2 uFogRange;
-uniform vec3 uGlow; uniform float uGlowAmt;
+uniform vec3 uGlow; uniform float uGlowAmt; uniform float uAmbient;
 void main() {
   vec3 n = normalize(vNor);
   float diff = max(dot(n, normalize(uLightDir)), 0.0);
-  vec3 lit = vCol * (0.52 + 0.48 * diff) + uGlow * uGlowAmt;
+  vec3 lit = vCol * (uAmbient + (1.0 - uAmbient) * diff) + uGlow * uGlowAmt;
   float f = clamp((vDepth - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
   gl_FragColor = vec4(mix(lit, uFogCol, f), 1.0);
 }`;
@@ -187,6 +199,7 @@ export class Renderer {
       uFogRange: gl.getUniformLocation(prog, 'uFogRange'),
       uGlow: gl.getUniformLocation(prog, 'uGlow'),
       uGlowAmt: gl.getUniformLocation(prog, 'uGlowAmt'),
+      uAmbient: gl.getUniformLocation(prog, 'uAmbient'),
     };
     this.buffers = new Map();
     gl.enable(gl.DEPTH_TEST);
@@ -212,7 +225,9 @@ export class Renderer {
   }
 
   // Draw every mesh of a scene with one shared view/projection and light.
-  drawScene(meshes, camera, light, fog) {
+  // opts.ambient (default 0.52) lifts the flat floor of the light: the lamp
+  // room goes warmer once the lamp burns, the balcony a touch brighter.
+  drawScene(meshes, camera, light, fog, opts = {}) {
     const gl = this.gl;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -221,8 +236,13 @@ export class Renderer {
     gl.uniform3fv(this.loc.uLightDir, new Float32Array(light.dir));
     gl.uniform3fv(this.loc.uFogCol, new Float32Array(fog.colour));
     gl.uniform2fv(this.loc.uFogRange, new Float32Array(fog.range));
+    gl.uniform1f(this.loc.uAmbient, opts.ambient !== undefined ? opts.ambient : 0.52);
     for (const mesh of meshes) {
       if (!mesh.visible) continue;
+      // Fog-exempt meshes (the dawn sky) sit far behind the fog range, so
+      // the range is pushed out for them and their gold survives.
+      if (mesh.noFog) gl.uniform2fv(this.loc.uFogRange, new Float32Array([1000, 2000]));
+      else gl.uniform2fv(this.loc.uFogRange, new Float32Array(fog.range));
       gl.uniformMatrix4fv(this.loc.uModel, false, new Float32Array(mesh.model));
       gl.uniform3fv(this.loc.uGlow, new Float32Array(mesh.glowColour || [0, 0, 0]));
       gl.uniform1f(this.loc.uGlowAmt, mesh.glow || 0);

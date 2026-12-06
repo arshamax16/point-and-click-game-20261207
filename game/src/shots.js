@@ -1,4 +1,5 @@
 // shots.js — screenshot presets: the game's own code, set up for the camera.
+// ?shot=beam shows the lamp room with the lamp lit and the beam out to sea;
 // ?shot=lamp shows the lamp room mid-night with a full satchel and Gulliver
 // talking; ?shot=workshop the clock puzzle; ?shot=balcony the storm and the
 // ship; ?shot=ending the dawn after the win. Nothing is composited or edited:
@@ -20,6 +21,13 @@ export const SHOTS = {
     items: ['oilcan', 'key'],
     dialogue: 'clockWind',
     dialogueIndex: 2,
+  },
+  beam: {
+    scene: 'lamp',
+    state: { metGulliver: true, hasOilCan: true, oilFull: true, hasFlint: true, clockWound: true, drawerOpen: true, hasKey: true, cabinetOpen: true, hasLens: true, lensFitted: true, lampOiled: true, lampLit: true, leverPulled: true },
+    items: ['oilcanFull', 'flint'],
+    dialogue: 'leverPulled',
+    dialogueIndex: 0,
   },
   balcony: {
     scene: 'balcony',
